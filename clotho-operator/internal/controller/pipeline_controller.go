@@ -427,6 +427,10 @@ func (r *PipelineReconciler) constructCronJob(p *clothov1alpha1.Pipeline) *batch
 		},
 	}
 
+	if seconds := p.Spec.Schedule.DeadlineSeconds; seconds > 0 {
+		jobSpec.ActiveDeadlineSeconds = &seconds
+	}
+
 	return &batchv1.CronJob{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      p.Name,
@@ -435,7 +439,7 @@ func (r *PipelineReconciler) constructCronJob(p *clothov1alpha1.Pipeline) *batch
 		},
 		Spec: batchv1.CronJobSpec{
 			Schedule:                   p.Spec.Schedule.Cron,
-			ConcurrencyPolicy:          batchv1.ForbidConcurrent,
+			ConcurrencyPolicy:          concurrencyPolicy(p.Spec.Schedule.Overlap),
 			SuccessfulJobsHistoryLimit: &successHistory,
 			FailedJobsHistoryLimit:     &failedHistory,
 			JobTemplate: batchv1.JobTemplateSpec{
@@ -443,6 +447,18 @@ func (r *PipelineReconciler) constructCronJob(p *clothov1alpha1.Pipeline) *batch
 				Spec:       jobSpec,
 			},
 		},
+	}
+}
+
+// concurrencyPolicy maps schedule.overlap to what Kubernetes calls it.
+func concurrencyPolicy(overlap string) batchv1.ConcurrencyPolicy {
+	switch overlap {
+	case "replace":
+		return batchv1.ReplaceConcurrent
+	case "allow":
+		return batchv1.AllowConcurrent
+	default:
+		return batchv1.ForbidConcurrent
 	}
 }
 

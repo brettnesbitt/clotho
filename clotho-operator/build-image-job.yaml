@@ -1,0 +1,47 @@
+# Builds the operator's image without Docker to hand: a job in the cluster gives
+# the source to Cloud Build, the way the operator has every pipeline built, with
+# the same secrets. It ships nothing; the Deployment is changed by hand once the
+# image is there.
+#
+#   kubectl create -f clotho-operator/build-image-job.yaml
+#   kubectl -n clotho-prod wait --for=condition=complete --timeout=25m job/clotho-operator-build
+#   kubectl -n clotho-system set image deployment/clotho-controller-manager manager=<IMAGE below>
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: clotho-operator-build
+  namespace: clotho-prod
+spec:
+  ttlSecondsAfterFinished: 3600
+  activeDeadlineSeconds: 1800
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: build
+        image: us-central1-docker.pkg.dev/quotopia-391900/clotho/gcloud-arm64:latest
+        env:
+        - {name: BRANCH, value: main}
+        - {name: IMAGE, value: "us-central1-docker.pkg.dev/quotopia-391900/clotho/clotho-operator:v6"}
+        - {name: CLOUDSDK_CORE_PROJECT, value: quotopia-391900}
+        - name: GIT_TOKEN
+          valueFrom: {secretKeyRef: {name: clotho-git-credentials, key: token}}
+        command:
+        - sh
+        - -c
+        - |
+          set -e
+          key=/etc/cloudbuild/key.json; [ -f $key ] || key=/etc/cloudbuild/token
+          gcloud auth activate-service-account --key-file=$key
+          git clone --depth 1 --branch "$BRANCH" "https://${GIT_TOKEN}@github.com/brettnesbitt/clotho.git" /tmp/repo
+          cd /tmp/repo/clotho-operator
+          gcloud builds submit . --config=cloudbuild.yaml --polling-interval=30 --substitutions=_TARGET_IMAGE="$IMAGE"
+        volumeMounts:
+        - {name: key, mountPath: /etc/cloudbuild, readOnly: true}
+        resources:
+          requests: {cpu: 100m, memory: 256Mi}
+          limits: {cpu: 500m, memory: 512Mi}
+      volumes:
+      - name: key
+        secret: {secretName: cloudbuild-sa-key}

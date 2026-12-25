@@ -55,6 +55,8 @@ A pipeline execution can be controlled under the `schedule` spec:
 - **`mode`**: `trigger` (API event-driven, default), `interval` (every N seconds), or `cron`.
 - `interval`: E.g., `30s`, `1m`.
 - `cron`: Standard cron expressions (e.g., `0 9 * * *`).
+- `deadlineSeconds` (cron only): ends a run that takes longer. No limit when not set.
+- `overlap` (cron only): what a tick does while the last run has not ended: `skip` it (default), `replace` the last run, or `allow` both. A run whose node has died never ends, deadline or not, so under `skip` nothing runs again until somebody deletes it.
 
 ### DAG Stages & Topologies
 Pipelines can be configured as a Directed Acyclic Graph (DAG) for multi-stage topology involving inter-stage message buses:

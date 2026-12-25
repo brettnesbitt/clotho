@@ -191,6 +191,22 @@ type ScheduleSpec struct {
 	// Only used when mode is "cron".
 	// +optional
 	Cron string `json:"cron,omitempty"`
+
+	// DeadlineSeconds ends a run that takes longer, so that one that hangs
+	// cannot hold up the runs after it. No limit when not set.
+	// Only used when mode is "cron".
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	DeadlineSeconds int64 `json:"deadlineSeconds,omitempty"`
+
+	// Overlap is what a tick does while the last run has not ended: "skip" it,
+	// "replace" the last run with a new one, or "allow" both. "skip" when not
+	// set. A run whose node has died never ends, deadline or not, so under
+	// "skip" nothing runs again until somebody deletes it.
+	// Only used when mode is "cron".
+	// +optional
+	// +kubebuilder:validation:Enum=skip;replace;allow
+	Overlap string `json:"overlap,omitempty"`
 }
 
 // ConfigVar allows injecting values or secrets into the runtime

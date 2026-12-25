@@ -394,6 +394,14 @@ spec:
                       Cron is a standard cron expression (e.g. "0 9 * * *").
                       Only used when mode is "cron".
                     type: string
+                  deadlineSeconds:
+                    description: |-
+                      DeadlineSeconds ends a run that takes longer, so that one that hangs
+                      cannot hold up the runs after it. No limit when not set.
+                      Only used when mode is "cron".
+                    format: int64
+                    minimum: 1
+                    type: integer
                   interval:
                     description: |-
                       Interval is the duration between invocations (e.g. "30s", "5m", "1h").
@@ -407,6 +415,18 @@ spec:
                     - trigger
                     - interval
                     - cron
+                    type: string
+                  overlap:
+                    description: |-
+                      Overlap is what a tick does while the last run has not ended: "skip" it,
+                      "replace" the last run with a new one, or "allow" both. "skip" when not
+                      set. A run whose node has died never ends, deadline or not, so under
+                      "skip" nothing runs again until somebody deletes it.
+                      Only used when mode is "cron".
+                    enum:
+                    - skip
+                    - replace
+                    - allow
                     type: string
                 required:
                 - mode
@@ -560,6 +580,14 @@ spec:
                             Cron is a standard cron expression (e.g. "0 9 * * *").
                             Only used when mode is "cron".
                           type: string
+                        deadlineSeconds:
+                          description: |-
+                            DeadlineSeconds ends a run that takes longer, so that one that hangs
+                            cannot hold up the runs after it. No limit when not set.
+                            Only used when mode is "cron".
+                          format: int64
+                          minimum: 1
+                          type: integer
                         interval:
                           description: |-
                             Interval is the duration between invocations (e.g. "30s", "5m", "1h").
@@ -573,6 +601,18 @@ spec:
                           - trigger
                           - interval
                           - cron
+                          type: string
+                        overlap:
+                          description: |-
+                            Overlap is what a tick does while the last run has not ended: "skip" it,
+                            "replace" the last run with a new one, or "allow" both. "skip" when not
+                            set. A run whose node has died never ends, deadline or not, so under
+                            "skip" nothing runs again until somebody deletes it.
+                            Only used when mode is "cron".
+                          enum:
+                          - skip
+                          - replace
+                          - allow
                           type: string
                       required:
                       - mode
